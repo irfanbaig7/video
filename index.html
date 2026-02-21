@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VideoLink – Simple Video Call</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --border: #1e1e2e;
+            --accent: #6c63ff;
+            --accent2: #00d9b8;
+            --text: #e8e8f0;
+            --muted: #6b6b8a;
+            --danger: #ff4757;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        /* LOBBY */
+        #lobby {
+            min-height: 100vh;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            position: relative;
+        }
+
+        #lobby::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 60% at 50% 0%, #6c63ff22 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, #00d9b812 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .tagline {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-bottom: 48px;
+            font-weight: 300;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+            width: 100%;
+            max-width: 440px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-radius: 7px;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: var(--accent);
+            color: white;
+            font-weight: 500;
+        }
+
+        .preview-wrap {
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            aspect-ratio: 16/9;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .preview-wrap video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        .preview-label {
+            position: absolute;
+            bottom: 8px;
+            left: 10px;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.7);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+            resize: none;
+            height: 90px;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a52e0;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            margin-top: 8px;
+        }
+
+        .btn-outline:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* CALL PAGE */
+        #call {
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .videos {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .vid-wrap {
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--surface);
+            position: relative;
+            border: 1px solid var(--border);
+        }
+
+        .vid-wrap video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .vid-wrap video.mirror {
+            transform: scaleX(-1);
+        }
+
+        .vid-label {
+            position: absolute;
+            bottom: 10px;
+            left: 12px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .no-video-placeholder {
+            width: 100%;
+            height: 100%;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+        }
+
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 24px 24px;
+            flex-shrink: 0;
+        }
+
+        .status-bar {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--accent2);
+            padding-bottom: 4px;
+            min-height: 20px;
+        }
+
+        .ctrl-btn {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.3rem;
+            transition: all 0.2s;
+        }
+
+        .ctrl-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .ctrl-btn.off {
+            background: #1e1e2e;
+            color: var(--muted);
+        }
+
+        .ctrl-btn.end {
+            background: var(--danger);
+            color: white;
+            width: 60px;
+            height: 60px;
+            font-size: 1.4rem;
+            border-color: transparent;
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .modal h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 14px;
+            line-height: 1.5;
+        }
+
+        .step-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .step-badge.green {
+            background: var(--accent2);
+            color: #000;
+        }
+
+        .copy-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .copy-row textarea {
+            margin: 0;
+            flex: 1;
+            height: 80px;
+        }
+
+        .copy-row button {
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--accent);
+            background: transparent;
+            color: var(--accent);
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .copy-row button:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 16px 0;
+        }
+
+        /* TOAST */
+        .toast {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent2);
+            color: #000;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 100;
+        }
+
+        .toast.show {
+            display: block;
+            animation: toastAnim 2.2s ease forwards;
+        }
+
+        @keyframes toastAnim {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(10px);
+            }
+
+            15% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+
+            80% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOBBY -->
+    <div id="lobby" class="page active">
+        <div class="logo">VideoLink</div>
+        <div class="tagline">Simple, direct video calls — no signup needed</div>
+        <div class="card">
+            <div class="preview-wrap">
+                <video id="previewVideo" autoplay playsinline muted></video>
+                <div class="preview-label">Your Camera Preview</div>
+            </div>
+            <div class="tabs">
+                <button class="tab active" id="tabCreate" onclick="switchTab('create')">Create Room</button>
+                <button class="tab" id="tabJoin" onclick="switchTab('join')">Join Room</button>
+            </div>
+            <div id="panelCreate">
+                <p class="hint">Start a call and share the generated code with your friend via WhatsApp or any chat.</p>
+                <button class="btn btn-primary" onclick="handleCreate()">🎥 Start Call &amp; Get Code</button>
+            </div>
+            <div id="panelJoin" style="display:none">
+                <label>Paste your friend's offer code</label>
+                <textarea id="joinOfferInput" placeholder="Paste the code your friend sent..."></textarea>
+                <button class="btn btn-primary" onclick="handleJoin()">📞 Join Call</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CALL PAGE -->
+    <div id="call" class="page">
+        <div class="videos">
+            <div class="vid-wrap">
+                <video id="localVideo" autoplay playsinline muted class="mirror"></video>
+                <div class="vid-label">You</div>
+            </div>
+            <div class="vid-wrap">
+                <div class="no-video-placeholder" id="waitingPlaceholder">
+                    <div class="avatar">👤</div>
+                    <span>Waiting for friend...</span>
+                </div>
+                <video id="remoteVideo" autoplay playsinline style="display:none"></video>
+                <div class="vid-label">Friend</div>
+            </div>
+        </div>
+        <div class="status-bar" id="statusBar"></div>
+        <div class="controls-bar">
+            <button class="ctrl-btn" id="muteBtn" onclick="toggleMute()" title="Mute/Unmute">🎤</button>
+            <button class="ctrl-btn" id="camBtn" onclick="toggleCam()" title="Camera on/off">📷</button>
+            <button class="ctrl-btn" onclick="openSignalModal()" title="Show connection code">🔗</button>
+            <button class="ctrl-btn end" onclick="endCall()" title="End call">📵</button>
+        </div>
+    </div>
+
+    <!-- SIGNAL MODAL -->
+    <div class="modal-overlay" id="signalModal">
+        <div class="modal">
+            <div id="callerFlow" style="display:none">
+                <div class="step-badge">Step 1 of 2</div>
+                <h2>Share this code with your friend</h2>
+                <p>Send via WhatsApp or any chat. Your friend pastes it to join.</p>
+                <div class="copy-row">
+                    <textarea id="offerOut" readonly></textarea>
+                    <button onclick="copyText('offerOut')">Copy</button>
+                </div>
+                <hr class="divider">
+                <div class="step-badge green">Step 2 of 2</div>
+                <h2>Paste their reply code</h2>
+                <p>After your friend joins, they'll send you a reply code. Paste it here to connect.</p>
+                <textarea id="answerIn" placeholder="Paste friend's reply code here..."></textarea>
+                <button class="btn btn-primary" onclick="handleAnswerInput()">✅ Connect Now</button>
+            </div>
+            <div id="joinerFlow" style="display:none">
+                <div class="step-badge green">Almost there!</div>
+                <h2>Send this reply code to your friend</h2>
+                <p>Copy and send this code back. Once they paste it, you'll both be connected!</p>
+                <div class="copy-row">
+                    <textarea id="answerOut" readonly></textarea>
+                    <button onclick="copyText('answerOut')">Copy</button>
+                </div>
+                <button class="btn btn-outline" id="closeModalBtn" style="display:none" onclick="closeSignalModal()">✅
+                    Connected — Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const ICE_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+        let pc = null, localStream = null, muted = false, camOff = false;
+
+        // Camera preview in lobby
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            .then(s => {
+                window._previewStream = s;
+                document.getElementById('previewVideo').srcObject = s;
+            }).catch(() => { });
+
+        function switchTab(tab) {
+            document.getElementById('tabCreate').classList.toggle('active', tab === 'create');
+            document.getElementById('tabJoin').classList.toggle('active', tab === 'join');
+            document.getElementById('panelCreate').style.display = tab === 'create' ? '' : 'none';
+            document.getElementById('panelJoin').style.display = tab === 'join' ? '' : 'none';
+        }
+
+        function showToast(msg) {
+            var t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('show');
+            void t.offsetWidth;
+            t.classList.add('show');
+            setTimeout(function () { t.classList.remove('show'); }, 2200);
+        }
+
+        function setStatus(msg) { document.getElementById('statusBar').textContent = msg; }
+
+        async function getMedia() {
+            if (window._previewStream) window._previewStream.getTracks().forEach(function (t) { t.stop(); });
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('localVideo').srcObject = localStream;
+        }
+
+        function buildPC() {
+            pc = new RTCPeerConnection(ICE_CFG);
+            localStream.getTracks().forEach(function (t) { pc.addTrack(t, localStream); });
+            pc.ontrack = function (e) {
+                var rv = document.getElementById('remoteVideo');
+                rv.srcObject = e.streams[0];
+                rv.style.display = 'block';
+                document.getElementById('waitingPlaceholder').style.display = 'none';
+                document.getElementById('closeModalBtn').style.display = '';
+                setStatus('Connected ✓');
+                showToast('🎉 Connected!');
+            };
+            pc.oniceconnectionstatechange = function () {
+                if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') setStatus('Disconnected');
+            };
+        }
+
+        function waitForICE() {
+            return new Promise(function (resolve) {
+                if (pc.iceGatheringState === 'complete') { resolve(); return; }
+                pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') resolve(); };
+                setTimeout(resolve, 4000);
+            });
+        }
+
+        function goToCall() {
+            document.getElementById('lobby').classList.remove('active');
+            document.getElementById('call').classList.add('active');
+        }
+
+        async function handleCreate() {
+            try {
+                await getMedia();
+                buildPC();
+                var offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                await waitForICE();
+                document.getElementById('offerOut').value = JSON.stringify(pc.localDescription);
+                document.getElementById('callerFlow').style.display = '';
+                document.getElementById('joinerFlow').style.display = 'none';
+                goToCall();
+                document.getElementById('signalModal').classList.add('open');
+                setStatus('Waiting for friend...');
+            } catch (e) {
+                showToast('❌ Camera/mic access denied');
+            }
+        }
+
+        async function handleJoin() {
+            var raw = document.getElementById('joinOfferInput').value.trim();
+            if (!raw) return;
+            try {
+                var offerData = JSON.parse(raw);
+                await getMedia();
+                buildPC();
+                await pc.setRemoteDescription(offerData);
+                var answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                await waitForICE();
+                document.getElementById('answerOut').value = JSON.stringify(pc.localDescription);
+                document.getElementById('joinerFlow').style.display = '';
+                document.getElementById('callerFlow').style.display = 'none';
+                goToCall();
+                document.getElementById('signalModal').classList.add('open');
+                setStatus('Connecting...');
+            } catch (e) {
+                showToast('❌ Invalid code or camera access denied');
+            }
+        }
+
+        async function handleAnswerInput() {
+            var raw = document.getElementById('answerIn').value.trim();
+            if (!raw) return;
+            try {
+                var answer = JSON.parse(raw);
+                await pc.setRemoteDescription(answer);
+                closeSignalModal();
+                setStatus('Connected ✓');
+            } catch (e) {
+                showToast('❌ Invalid reply code');
+            }
+        }
+
+        function openSignalModal() { document.getElementById('signalModal').classList.add('open'); }
+        function closeSignalModal() { document.getElementById('signalModal').classList.remove('open'); }
+
+        function copyText(id) {
+            var val = document.getElementById(id).value;
+            navigator.clipboard.writeText(val).then(function () { showToast('Copied!'); });
+        }
+
+        function toggleMute() {
+            if (!localStream) return;
+            muted = !muted;
+            localStream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+            var btn = document.getElementById('muteBtn');
+            btn.textContent = muted ? '🔇' : '🎤';
+            btn.classList.toggle('off', muted);
+        }
+
+        function toggleCam() {
+            if (!localStream) return;
+            camOff = !camOff;
+            localStream.getVideoTracks().forEach(function (t) { t.enabled = !camOff; });
+            var btn = document.getElementById('camBtn');
+            btn.textContent = camOff ? '📷' : '📷';
+            btn.classList.toggle('off', camOff);
+        }
+
+        function endCall() {
+            if (pc) { pc.close(); pc = null; }
+            if (localStream) { localStream.getTracks().forEach(function (t) { t.stop(); }); localStream = null; }
+            document.getElementById('remoteVideo').srcObject = null;
+            document.getElementById('remoteVideo').style.display = 'none';
+            document.getElementById('waitingPlaceholder').style.display = '';
+            document.getElementById('signalModal').classList.remove('open');
+            document.getElementById('joinOfferInput').value = '';
+            document.getElementById('answerIn').value = '';
+            document.getElementById('call').classList.remove('active');
+            document.getElementById('lobby').classList.add('active');
+            setStatus('');
+            muted = false; camOff = false;
+            document.getElementById('muteBtn').textContent = '🎤';
+            document.getElementById('camBtn').textContent = '📷';
+            navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+                .then(function (s) { window._previewStream = s; document.getElementById('previewVideo').srcObject = s; })
+                .catch(function () { });
+        }
+    </script>
+</body>
+
+</html>
